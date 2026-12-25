@@ -8,8 +8,9 @@ Small, dependency-free Python library for the solar calculations a PV designer n
 |---|---|---|
 | Time scales (Julian day / century) | `solar_toolkit.timeutils` | done |
 | Sun position, sunrise, sunset (NOAA algorithm) | `solar_toolkit.sun` | done, validated against pvlib |
-| Panel geometry and angle of incidence | `solar_toolkit.geometry` | planned |
-| Optimal tilt and azimuth | `solar_toolkit.tilt` | planned |
+| Panel geometry and angle of incidence | `solar_toolkit.geometry` | done, validated against pvlib |
+| Clear-sky irradiance and plane-of-array | `solar_toolkit.clearsky`, `solar_toolkit.poa` | done, validated against pvlib |
+| Optimal tilt and azimuth | `solar_toolkit.tilt` | done |
 | Monthly yield with temperature derating | `solar_toolkit.yield_model` | planned |
 | Cable loss and inverter sizing | `solar_toolkit.electrical` | planned |
 
@@ -38,7 +39,11 @@ pos = sun_position(31.9967, 44.3361, datetime(2026, 12, 25, 9, 0, tzinfo=timezon
 print(round(pos.elevation, 1), round(pos.azimuth, 1))
 ```
 
-See [docs/sun-position.md](docs/sun-position.md) for the equations.
+```bash
+python -m solar_toolkit.tilt 31.9967 44.3361      # best fixed tilt and azimuth for Najaf
+```
+
+See [docs/sun-position.md](docs/sun-position.md) and [docs/tilt-and-orientation.md](docs/tilt-and-orientation.md) for the equations and results.
 
 ## Conventions
 
