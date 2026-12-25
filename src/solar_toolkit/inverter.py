@@ -1,0 +1,52 @@
+"""String sizing against inverter voltage windows, DC/AC ratio and clipping."""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class ModuleSpec:
+    """Datasheet values of a PV module at STC."""
+
+    p_stc_w: float
+    voc_stc: float
+    vmp_stc: float
+    isc_stc: float
+    imp_stc: float
+    beta_voc: float = -0.0028  # per kelvin, fraction of Voc
+    beta_vmp: float = -0.0036  # per kelvin, fraction of Vmp
+
+    def __post_init__(self) -> None:
+        if min(self.p_stc_w, self.voc_stc, self.vmp_stc, self.isc_stc, self.imp_stc) <= 0:
+            raise ValueError("module ratings must be positive")
+        if self.vmp_stc >= self.voc_stc:
+            raise ValueError("vmp must be below voc")
+
+
+@dataclass(frozen=True)
+class InverterSpec:
+    """Datasheet values of a string inverter."""
+
+    p_ac_kw: float
+    v_dc_max: float  # absolute maximum DC input voltage
+    v_mppt_min: float
+    v_mppt_max: float
+    i_dc_max: float | None = None  # per MPPT input, A
+
+    def __post_init__(self) -> None:
+        if self.p_ac_kw <= 0 or self.v_dc_max <= 0 or self.v_mppt_min <= 0:
+            raise ValueError("inverter ratings must be positive")
+        if not self.v_mppt_min < self.v_mppt_max <= self.v_dc_max:
+            raise ValueError("need v_mppt_min < v_mppt_max <= v_dc_max")
+
+
+def voc_at(module: ModuleSpec, cell_temp: float) -> float:
+    """Open-circuit voltage at a cell temperature (linear coefficient)."""
+    return module.voc_stc * (1.0 + module.beta_voc * (cell_temp - 25.0))
+
+
+def vmp_at(module: ModuleSpec, cell_temp: float) -> float:
+    """Maximum-power voltage at a cell temperature (linear coefficient)."""
+    return module.vmp_stc * (1.0 + module.beta_vmp * (cell_temp - 25.0))
