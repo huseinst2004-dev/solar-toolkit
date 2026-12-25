@@ -62,6 +62,44 @@ def clear_sky_year(
     return samples
 
 
+# Klein (1977) representative day of each month: its irradiance is close to the month's mean.
+KLEIN_DAYS = (17, 47, 75, 105, 135, 162, 198, 228, 258, 288, 318, 344)
+
+
+def clear_sky_months(
+    latitude: float,
+    longitude: float,
+    year: int = 2026,
+    minutes: int = 30,
+    diffuse_ratio: float = 0.1,
+) -> list[Sample]:
+    """One representative clear-sky day per month, each weighted by the days in that month."""
+    if minutes < 1:
+        raise ValueError("minutes must be positive")
+    import calendar
+
+    samples: list[Sample] = []
+    start = datetime(year, 1, 1, tzinfo=timezone.utc)
+    for month, doy in enumerate(KLEIN_DAYS, start=1):
+        weight_days = calendar.monthrange(year, month)[1]
+        if calendar.isleap(year) and doy >= 60:
+            doy += 1
+        midnight = start + timedelta(days=doy - 1)
+        for step in range(0, 1440, minutes):
+            when = midnight + timedelta(minutes=step + minutes / 2.0)
+            pos = sun_position(latitude, longitude, when)
+            if pos.zenith >= 90.0:
+                continue
+            cs = clear_sky(pos.zenith, doy, diffuse_ratio)
+            samples.append(
+                Sample(
+                    doy, pos.zenith, pos.azimuth, cs.dni, cs.dhi, cs.ghi, minutes / 60.0 * weight_days,
+                    month=month, solar_hour=(12.0 + pos.hour_angle / 15.0) % 24.0,
+                )
+            )
+    return samples
+
+
 Selector = Callable[[Sample], bool]
 
 
