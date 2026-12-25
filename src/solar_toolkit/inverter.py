@@ -98,3 +98,40 @@ def inverter_size_for(p_dc_kw: float, ratio: float = 1.2) -> float:
     if p_dc_kw <= 0 or ratio <= 0:
         raise ValueError("p_dc_kw and ratio must be positive")
     return p_dc_kw / ratio
+
+
+@dataclass(frozen=True)
+class ClippingResult:
+    ratio: float
+    dc_kwh: float  # energy after the inverter efficiency, before the AC limit
+    clipped_kwh: float
+    loss_fraction: float
+
+
+def clipping_loss(
+    samples,
+    tilt: float,
+    azimuth: float,
+    p_dc_kw: float,
+    p_ac_kw: float,
+    climate,
+    albedo: float = 0.2,
+    noct: float = 45.0,
+    gamma: float = -0.0035,
+    inverter_efficiency: float = 0.97,
+) -> ClippingResult:
+    """Share of the energy lost because the inverter caps its output at ``p_ac_kw``."""
+    from .poa import plane_of_array
+    from .yield_model import cell_temperature, dc_power
+
+    if not 0.0 < inverter_efficiency <= 1.0:
+        raise ValueError("inverter_efficiency must be in (0, 1]")
+    ratio = dc_ac_ratio(p_dc_kw, p_ac_kw)
+    total = clipped = 0.0
+    for s in samples:
+        poa = plane_of_array(tilt, azimuth, s.zenith, s.azimuth, s.dni, s.dhi, s.ghi, albedo).total
+        tc = cell_temperature(poa, climate.temperature(s.month, s.solar_hour), noct)
+        ac = dc_power(poa, tc, p_dc_kw, gamma) * inverter_efficiency
+        total += ac * s.hours
+        clipped += max(0.0, ac - p_ac_kw) * s.hours
+    return ClippingResult(ratio, total, clipped, clipped / total if total > 0 else 0.0)
