@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "solar-toolkit"
-version = "0.3.0"
+version = "0.4.0"
 description = "Small, dependency-free solar geometry and PV yield calculations."
 readme = "README.md"
 requires-python = ">=3.9"
