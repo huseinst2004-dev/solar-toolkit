@@ -22,3 +22,61 @@ def dc_power(poa: float, cell_temp: float, p_stc: float, gamma: float = -0.0035)
     if p_stc < 0:
         raise ValueError("p_stc cannot be negative")
     return p_stc * (max(poa, 0.0) / 1000.0) * (1.0 + gamma * (cell_temp - 25.0))
+
+
+from dataclasses import dataclass  # noqa: E402
+
+from .climate import Climate  # noqa: E402
+from .poa import plane_of_array  # noqa: E402
+from .tilt import Sample  # noqa: E402
+
+
+@dataclass(frozen=True)
+class MonthResult:
+    month: int
+    poa_kwh_m2: float  # plane-of-array energy
+    mean_cell_temp: float  # irradiance-weighted, deg C
+    dc_kwh: float
+    ac_kwh: float
+    performance_ratio: float
+
+
+def monthly_energy(
+    samples: list[Sample],
+    tilt: float,
+    azimuth: float,
+    p_stc_kw: float,
+    climate: Climate,
+    albedo: float = 0.2,
+    noct: float = 45.0,
+    gamma: float = -0.0035,
+    system_efficiency: float = 0.88,
+) -> list[MonthResult]:
+    """Monthly energy of a fixed array.
+
+    ``system_efficiency`` lumps inverter, wiring, mismatch and soiling losses
+    (0.88 is a reasonable round number for a dusty site).
+    """
+    if not 0.0 < system_efficiency <= 1.0:
+        raise ValueError("system_efficiency must be in (0, 1]")
+    poa_wh = [0.0] * 12
+    temp_wh = [0.0] * 12
+    dc_wh = [0.0] * 12
+    for s in samples:
+        if not 1 <= s.month <= 12:
+            raise ValueError("samples need a month; build them with clear_sky_months or clear_sky_year")
+        p = plane_of_array(tilt, azimuth, s.zenith, s.azimuth, s.dni, s.dhi, s.ghi, albedo).total
+        tc = cell_temperature(p, climate.temperature(s.month, s.solar_hour), noct)
+        i = s.month - 1
+        poa_wh[i] += p * s.hours
+        temp_wh[i] += tc * p * s.hours
+        dc_wh[i] += dc_power(p, tc, p_stc_kw * 1000.0, gamma) * s.hours
+    out = []
+    for i in range(12):
+        poa_kwh = poa_wh[i] / 1000.0
+        dc_kwh = dc_wh[i] / 1000.0
+        ac_kwh = dc_kwh * system_efficiency
+        mean_tc = temp_wh[i] / poa_wh[i] if poa_wh[i] > 0 else 0.0
+        pr = ac_kwh / (poa_kwh * p_stc_kw) if poa_kwh > 0 and p_stc_kw > 0 else 0.0
+        out.append(MonthResult(i + 1, poa_kwh, mean_tc, dc_kwh, ac_kwh, pr))
+    return out
