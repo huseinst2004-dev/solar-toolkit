@@ -99,3 +99,33 @@ def optimal_tilt(
             best_tilt, best_energy = tilt, e
         tilt += step
     return best_tilt, best_energy
+
+
+@dataclass(frozen=True)
+class Orientation:
+    tilt: float
+    azimuth: float
+    energy: float  # kWh/m^2 over the sampled period
+
+
+def optimal_orientation(samples: list[Sample], latitude: float, albedo: float = 0.2) -> Orientation:
+    """Search tilt and azimuth together: a coarse grid first, then a fine one around the winner."""
+    centre = facing_equator(latitude)
+    best = Orientation(0.0, centre, -1.0)
+    for az_off in range(-60, 61, 10):
+        az = (centre + az_off) % 360.0
+        for tilt in range(0, 91, 3):
+            e = annual_energy(samples, tilt, az, albedo)
+            if e > best.energy:
+                best = Orientation(float(tilt), az, e)
+    fine = best
+    for d_az in range(-10, 11, 2):
+        az = (best.azimuth + d_az) % 360.0
+        for d_tilt in range(-3, 4):
+            tilt = best.tilt + d_tilt
+            if not 0.0 <= tilt <= 90.0:
+                continue
+            e = annual_energy(samples, tilt, az, albedo)
+            if e > fine.energy:
+                fine = Orientation(tilt, az, e)
+    return fine
