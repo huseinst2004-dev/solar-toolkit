@@ -76,3 +76,26 @@ def annual_energy(
         poa = plane_of_array(tilt, azimuth, s.zenith, s.azimuth, s.dni, s.dhi, s.ghi, albedo)
         total += poa.total * s.hours
     return total / 1000.0
+
+
+def facing_equator(latitude: float) -> float:
+    """Compass azimuth that faces the equator: south in the north, north in the south."""
+    return 180.0 if latitude >= 0.0 else 0.0
+
+
+def optimal_tilt(
+    samples: list[Sample],
+    azimuth: float,
+    albedo: float = 0.2,
+    where: Selector | None = None,
+    step: float = 1.0,
+) -> tuple[float, float]:
+    """Best tilt (degrees) for a fixed azimuth and the energy it yields (kWh/m^2)."""
+    best_tilt, best_energy = 0.0, -1.0
+    tilt = 0.0
+    while tilt <= 90.0 + 1e-9:
+        e = annual_energy(samples, tilt, azimuth, albedo, where)
+        if e > best_energy:
+            best_tilt, best_energy = tilt, e
+        tilt += step
+    return best_tilt, best_energy
