@@ -129,3 +129,30 @@ def optimal_orientation(samples: list[Sample], latitude: float, albedo: float = 
             if e > fine.energy:
                 fine = Orientation(tilt, az, e)
     return fine
+
+
+def main(argv: list[str] | None = None) -> int:
+    """``python -m solar_toolkit.tilt LAT LON``: print the best fixed orientation for a site."""
+    import argparse
+
+    p = argparse.ArgumentParser(prog="solar_toolkit.tilt", description="Best fixed tilt and azimuth under clear sky.")
+    p.add_argument("latitude", type=float)
+    p.add_argument("longitude", type=float)
+    p.add_argument("--albedo", type=float, default=0.2, help="ground reflectance (default 0.2)")
+    args = p.parse_args(argv)
+    samples = clear_sky_year(args.latitude, args.longitude)
+    best = optimal_orientation(samples, args.latitude, args.albedo)
+    face = facing_equator(args.latitude)
+    south = optimal_tilt(samples, face, args.albedo)
+    winter = optimal_tilt(samples, face, args.albedo, where=lambda s: s.day_of_year <= 60 or s.day_of_year >= 320)[0]
+    summer = optimal_tilt(samples, face, args.albedo, where=lambda s: 120 <= s.day_of_year <= 240)[0]
+    flat = annual_energy(samples, 0.0, face, args.albedo)
+    print(f"best fixed orientation  tilt {best.tilt:.0f} deg, azimuth {best.azimuth:.0f} deg")
+    print(f"yearly energy on plane  {best.energy:.0f} kWh/m2 (clear sky), {100 * (best.energy / flat - 1):+.1f}% vs flat")
+    print(f"facing the equator      tilt {south[0]:.0f} deg")
+    print(f"winter / summer optimum {winter:.0f} deg / {summer:.0f} deg")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
