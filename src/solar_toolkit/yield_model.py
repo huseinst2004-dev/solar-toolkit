@@ -2,6 +2,12 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
+from .climate import Climate
+from .poa import plane_of_array
+from .tilt import Sample
+
 NOCT_IRRADIANCE = 800.0  # W/m^2 at which the NOCT is defined
 NOCT_AMBIENT = 20.0  # deg C at which the NOCT is defined
 
@@ -22,13 +28,6 @@ def dc_power(poa: float, cell_temp: float, p_stc: float, gamma: float = -0.0035)
     if p_stc < 0:
         raise ValueError("p_stc cannot be negative")
     return p_stc * (max(poa, 0.0) / 1000.0) * (1.0 + gamma * (cell_temp - 25.0))
-
-
-from dataclasses import dataclass  # noqa: E402
-
-from .climate import Climate  # noqa: E402
-from .poa import plane_of_array  # noqa: E402
-from .tilt import Sample  # noqa: E402
 
 
 @dataclass(frozen=True)
