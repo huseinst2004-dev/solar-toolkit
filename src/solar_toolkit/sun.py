@@ -75,3 +75,46 @@ def equation_of_time(when: datetime) -> float:
         - 1.25 * e * e * math.sin(2 * m)
     )
     return 4.0 * math.degrees(eot)
+
+
+@dataclass(frozen=True)
+class SunPosition:
+    """Geometric (no atmospheric refraction) position of the sun."""
+
+    zenith: float
+    elevation: float
+    azimuth: float
+    declination: float
+    hour_angle: float
+    equation_of_time: float
+
+
+def hour_angle(when: datetime, longitude: float) -> float:
+    """Solar hour angle in degrees, negative before solar noon."""
+    from .timeutils import to_utc
+
+    utc = to_utc(when)
+    minutes = utc.hour * 60 + utc.minute + utc.second / 60.0 + utc.microsecond / 6e7
+    true_solar_time = (minutes + equation_of_time(when) + 4.0 * longitude) % 1440.0
+    ha = true_solar_time / 4.0 - 180.0
+    return ha + 360.0 if ha < -180.0 else ha
+
+
+def sun_position(latitude: float, longitude: float, when: datetime) -> SunPosition:
+    """Sun zenith, elevation and azimuth (clockwise from north) for a place and instant."""
+    if not -90.0 <= latitude <= 90.0:
+        raise ValueError("latitude must be between -90 and 90")
+    dec = declination(when)
+    ha = hour_angle(when, longitude)
+    lat_r, dec_r, ha_r = _rad(latitude), _rad(dec), _rad(ha)
+    cos_zen = math.sin(lat_r) * math.sin(dec_r) + math.cos(lat_r) * math.cos(dec_r) * math.cos(ha_r)
+    cos_zen = max(-1.0, min(1.0, cos_zen))
+    zen = math.degrees(math.acos(cos_zen))
+    sin_zen = math.sqrt(1.0 - cos_zen * cos_zen)
+    if sin_zen < 1e-9 or abs(math.cos(lat_r)) < 1e-9:
+        azimuth = 180.0
+    else:
+        cos_az = (math.sin(lat_r) * cos_zen - math.sin(dec_r)) / (math.cos(lat_r) * sin_zen)
+        az = math.degrees(math.acos(max(-1.0, min(1.0, cos_az))))
+        azimuth = (az + 180.0) % 360.0 if ha > 0 else (540.0 - az) % 360.0
+    return SunPosition(zen, 90.0 - zen, azimuth, dec, ha, equation_of_time(when))
