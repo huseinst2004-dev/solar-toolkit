@@ -84,3 +84,17 @@ def string_limits(module: ModuleSpec, inverter: InverterSpec, min_ambient: float
     n_max = min(math.floor(inverter.v_dc_max / voc_cold), math.floor(inverter.v_mppt_max / vmp_cold))
     n_min = math.ceil(inverter.v_mppt_min / vmp_hot)
     return StringLimits(n_min, n_max, voc_cold, vmp_hot, vmp_cold)
+
+
+def dc_ac_ratio(p_dc_kw: float, p_ac_kw: float) -> float:
+    """Array rating divided by inverter rating."""
+    if p_dc_kw <= 0 or p_ac_kw <= 0:
+        raise ValueError("powers must be positive")
+    return p_dc_kw / p_ac_kw
+
+
+def inverter_size_for(p_dc_kw: float, ratio: float = 1.2) -> float:
+    """AC rating that gives the wanted DC/AC ratio (1.1-1.3 is common practice)."""
+    if p_dc_kw <= 0 or ratio <= 0:
+        raise ValueError("p_dc_kw and ratio must be positive")
+    return p_dc_kw / ratio
