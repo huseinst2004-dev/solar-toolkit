@@ -50,3 +50,37 @@ def voc_at(module: ModuleSpec, cell_temp: float) -> float:
 def vmp_at(module: ModuleSpec, cell_temp: float) -> float:
     """Maximum-power voltage at a cell temperature (linear coefficient)."""
     return module.vmp_stc * (1.0 + module.beta_vmp * (cell_temp - 25.0))
+
+
+@dataclass(frozen=True)
+class StringLimits:
+    min_modules: int
+    max_modules: int
+    voc_cold: float
+    vmp_hot: float
+    vmp_cold: float
+
+    @property
+    def feasible(self) -> bool:
+        return self.min_modules <= self.max_modules
+
+
+def string_limits(module: ModuleSpec, inverter: InverterSpec, min_ambient: float, max_cell: float) -> StringLimits:
+    """Smallest and largest number of modules per string.
+
+    - Upper bound: the cold-weather Voc must stay below the inverter's absolute
+      maximum, and the cold Vmp inside the MPPT window.
+    - Lower bound: the hot Vmp must stay above the MPPT minimum.
+
+    At night the cell is at ambient temperature, so the coldest cell temperature
+    is the coldest expected ambient (``min_ambient``). ``max_cell`` is the hottest
+    expected cell temperature.
+    """
+    if max_cell <= min_ambient:
+        raise ValueError("max_cell must be above min_ambient")
+    voc_cold = voc_at(module, min_ambient)
+    vmp_cold = vmp_at(module, min_ambient)
+    vmp_hot = vmp_at(module, max_cell)
+    n_max = min(math.floor(inverter.v_dc_max / voc_cold), math.floor(inverter.v_mppt_max / vmp_cold))
+    n_min = math.ceil(inverter.v_mppt_min / vmp_hot)
+    return StringLimits(n_min, n_max, voc_cold, vmp_hot, vmp_cold)
