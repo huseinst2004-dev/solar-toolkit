@@ -137,3 +137,28 @@ def select_cross_section(
             limited = "ampacity" if section == first_ok_by_ampacity and ampacity is not None else "voltage drop"
             return Selection(section, result, limited, ampacity is not None)
     raise ValueError("no standard section meets the limits; shorten the run, raise the voltage or relax the drop")
+
+
+def main(argv: list[str] | None = None) -> int:
+    """``python -m solar_toolkit.cables --current 10 --length 30 --voltage 600 --max-drop 1``."""
+    import argparse
+
+    p = argparse.ArgumentParser(prog="solar_toolkit.cables", description="Smallest standard cable for a drop limit.")
+    p.add_argument("--current", type=float, required=True, help="A")
+    p.add_argument("--length", type=float, required=True, help="one-way length in m")
+    p.add_argument("--voltage", type=float, required=True, help="V (line-to-line for 3-phase AC)")
+    p.add_argument("--max-drop", type=float, default=1.0, help="percent (default 1)")
+    p.add_argument("--kind", choices=("dc", "ac"), default="dc")
+    p.add_argument("--material", default="copper")
+    args = p.parse_args(argv)
+    sel = select_cross_section(args.current, args.length, args.voltage, args.max_drop, kind=args.kind, material=args.material)
+    d = sel.drop
+    print(f"section      {sel.cross_section_mm2:g} mm2 ({args.material})")
+    print(f"drop         {d.voltage_drop_v:.2f} V = {d.drop_percent:.2f} %")
+    print(f"loss         {d.power_loss_w:.1f} W")
+    print("ampacity     NOT checked: verify the current rating for your installation (IEC 60364-5-52 / IEC 62548)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
