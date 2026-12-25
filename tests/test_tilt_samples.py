@@ -45,3 +45,29 @@ def test_morning_samples_have_a_small_solar_hour():
     afternoon = [x for x in s if x.azimuth > 180.0]
     assert max(x.solar_hour for x in morning) <= 12.6
     assert min(x.solar_hour for x in afternoon) >= 11.4
+
+
+def test_month_sampler_covers_every_month_with_calendar_weights():
+    from solar_toolkit.tilt import clear_sky_months
+
+    s = clear_sky_months(*NAJAF, minutes=60)
+    assert {x.month for x in s} == set(range(1, 13))
+    # with hourly steps every sample carries one hour times the days in its month (2026: not a leap year)
+    days = {1: 31, 2: 28, 4: 30, 7: 31, 11: 30}
+    for month, n in days.items():
+        assert {x.hours for x in s if x.month == month} == {float(n)}
+
+
+def test_month_sampler_total_daylight_matches_the_year_sampler():
+    from solar_toolkit.tilt import clear_sky_months
+
+    year = sum(x.hours for x in clear_sky_year(*NAJAF, day_step=5, minutes=60))
+    months = sum(x.hours for x in clear_sky_months(*NAJAF, minutes=60))
+    assert months == pytest.approx(year, rel=0.02)
+
+
+def test_month_sampler_rejects_bad_resolution():
+    from solar_toolkit.tilt import clear_sky_months
+
+    with pytest.raises(ValueError):
+        clear_sky_months(*NAJAF, minutes=0)
