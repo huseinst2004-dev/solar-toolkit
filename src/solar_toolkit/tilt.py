@@ -53,3 +53,26 @@ def clear_sky_year(
             cs = clear_sky(pos.zenith, doy, diffuse_ratio)
             samples.append(Sample(doy, pos.zenith, pos.azimuth, cs.dni, cs.dhi, cs.ghi, minutes / 60.0 * weight_days))
     return samples
+
+
+Selector = Callable[[Sample], bool]
+
+
+def annual_energy(
+    samples: list[Sample],
+    tilt: float,
+    azimuth: float,
+    albedo: float = 0.2,
+    where: Selector | None = None,
+) -> float:
+    """Energy on the panel plane in kWh/m^2 over the sampled period.
+
+    ``where`` restricts the sum to some samples, for example one season.
+    """
+    total = 0.0
+    for s in samples:
+        if where is not None and not where(s):
+            continue
+        poa = plane_of_array(tilt, azimuth, s.zenith, s.azimuth, s.dni, s.dhi, s.ghi, albedo)
+        total += poa.total * s.hours
+    return total / 1000.0
