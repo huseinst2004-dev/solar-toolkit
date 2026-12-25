@@ -56,3 +56,12 @@ def test_bad_arguments_raise():
         select_cross_section(10.0, 10.0, 600.0, 1.0, kind="dc-ac")
     with pytest.raises(ValueError):
         select_cross_section(10.0, 10.0, 600.0, 0.0)
+
+
+def test_cli_prints_the_section_and_the_ampacity_warning(capsys):
+    from solar_toolkit.cables import main
+
+    assert main(["--current", "10", "--length", "30", "--voltage", "600", "--max-drop", "1"]) == 0
+    out = capsys.readouterr().out
+    assert "section" in out and "mm2" in out
+    assert "NOT checked" in out
