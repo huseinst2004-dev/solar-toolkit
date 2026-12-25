@@ -29,3 +29,19 @@ def test_annual_horizontal_energy_is_plausible_for_a_desert_site():
 def test_invalid_resolution_rejected():
     with pytest.raises(ValueError):
         clear_sky_year(*NAJAF, minutes=0)
+
+
+def test_samples_carry_month_and_solar_hour():
+    s = clear_sky_year(*NAJAF, day_step=15, minutes=60)
+    assert {x.month for x in s} == set(range(1, 13))
+    assert all(0.0 <= x.solar_hour < 24.0 for x in s)
+    noonish = [x for x in s if x.month == 6 and 11.0 <= x.solar_hour <= 13.0]
+    assert noonish and min(x.zenith for x in noonish) < 15.0
+
+
+def test_morning_samples_have_a_small_solar_hour():
+    s = clear_sky_year(*NAJAF, day_step=30, minutes=60)
+    morning = [x for x in s if x.azimuth < 180.0]
+    afternoon = [x for x in s if x.azimuth > 180.0]
+    assert max(x.solar_hour for x in morning) <= 12.6
+    assert min(x.solar_hour for x in afternoon) >= 11.4
