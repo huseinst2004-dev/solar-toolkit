@@ -30,3 +30,27 @@ def air_mass(zenith: float) -> float:
     if zenith >= 90.0:
         return math.inf
     return 1.0 / (math.cos(math.radians(zenith)) + 0.50572 * (96.07995 - zenith) ** -1.6364)
+
+
+@dataclass(frozen=True)
+class ClearSky:
+    """Clear-sky irradiance components in W/m^2."""
+
+    dni: float  # direct beam, normal to the sun
+    dhi: float  # diffuse on a horizontal surface
+    ghi: float  # global on a horizontal surface
+
+
+def clear_sky(zenith: float, day_of_year: int, diffuse_ratio: float = 0.1) -> ClearSky:
+    """Clear-sky components using Meinel and Meinel's direct-beam relation.
+
+    ``DNI = E0 * 0.7 ** (AM ** 0.678)`` and the diffuse part is taken as a fixed
+    fraction of the direct beam (0.1 in the original work).
+    """
+    if zenith >= 90.0:
+        return ClearSky(0.0, 0.0, 0.0)
+    e0 = extraterrestrial_irradiance(day_of_year)
+    dni = e0 * 0.7 ** (air_mass(zenith) ** 0.678)
+    dhi = diffuse_ratio * dni
+    ghi = dni * math.cos(math.radians(zenith)) + dhi
+    return ClearSky(dni, dhi, ghi)
