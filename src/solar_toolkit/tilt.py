@@ -22,6 +22,8 @@ class Sample:
     dhi: float
     ghi: float
     hours: float
+    month: int = 0
+    solar_hour: float = 12.0  # local apparent solar time, 0-24
 
 
 def clear_sky_year(
@@ -51,7 +53,12 @@ def clear_sky_year(
             if pos.zenith >= 90.0:
                 continue
             cs = clear_sky(pos.zenith, doy, diffuse_ratio)
-            samples.append(Sample(doy, pos.zenith, pos.azimuth, cs.dni, cs.dhi, cs.ghi, minutes / 60.0 * weight_days))
+            samples.append(
+                Sample(
+                    doy, pos.zenith, pos.azimuth, cs.dni, cs.dhi, cs.ghi, minutes / 60.0 * weight_days,
+                    month=midnight.month, solar_hour=(12.0 + pos.hour_angle / 15.0) % 24.0,
+                )
+            )
     return samples
 
 
