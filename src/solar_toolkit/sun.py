@@ -118,3 +118,43 @@ def sun_position(latitude: float, longitude: float, when: datetime) -> SunPositi
         az = math.degrees(math.acos(max(-1.0, min(1.0, cos_az))))
         azimuth = (az + 180.0) % 360.0 if ha > 0 else (540.0 - az) % 360.0
     return SunPosition(zen, 90.0 - zen, azimuth, dec, ha, equation_of_time(when))
+
+
+@dataclass(frozen=True)
+class SunTimes:
+    """Solar noon, sunrise and sunset as aware UTC datetimes (None in polar day/night)."""
+
+    solar_noon: datetime
+    sunrise: datetime | None
+    sunset: datetime | None
+    day_length_hours: float
+
+
+# Standard horizon: 0.833 deg accounts for refraction and the sun's apparent radius.
+SUNRISE_ZENITH = 90.833
+
+
+def sun_times(latitude: float, longitude: float, day: datetime) -> SunTimes:
+    """Sunrise, sunset and solar noon for the UTC date of ``day``."""
+    from datetime import timedelta, timezone
+
+    from .timeutils import to_utc
+
+    utc = to_utc(day)
+    midnight = utc.replace(hour=0, minute=0, second=0, microsecond=0)
+    # evaluate the equation of time and declination near local solar noon
+    guess = midnight + timedelta(minutes=720.0 - 4.0 * longitude)
+    eot = equation_of_time(guess)
+    noon_min = 720.0 - 4.0 * longitude - eot
+    noon = midnight + timedelta(minutes=noon_min)
+    dec = _rad(declination(noon))
+    lat = _rad(latitude)
+    cos_ha = math.cos(_rad(SUNRISE_ZENITH)) / (math.cos(lat) * math.cos(dec)) - math.tan(lat) * math.tan(dec)
+    if cos_ha > 1.0:  # polar night
+        return SunTimes(noon, None, None, 0.0)
+    if cos_ha < -1.0:  # midnight sun
+        return SunTimes(noon, None, None, 24.0)
+    ha = math.degrees(math.acos(cos_ha))
+    rise = noon - timedelta(minutes=4.0 * ha)
+    sset = noon + timedelta(minutes=4.0 * ha)
+    return SunTimes(noon, rise, sset, 8.0 * ha / 60.0)
