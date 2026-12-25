@@ -12,7 +12,7 @@ Small, dependency-free Python library for the solar calculations a PV designer n
 | Clear-sky irradiance and plane-of-array | `solar_toolkit.clearsky`, `solar_toolkit.poa` | done, validated against pvlib |
 | Optimal tilt and azimuth | `solar_toolkit.tilt` | done |
 | Monthly yield with temperature derating | `solar_toolkit.yield_model`, `solar_toolkit.climate` | done |
-| Cable loss and inverter sizing | `solar_toolkit.electrical` | planned |
+| Cable loss, string sizing, clipping | `solar_toolkit.cables`, `solar_toolkit.inverter` | done |
 
 ## Why
 
@@ -42,9 +42,10 @@ print(round(pos.elevation, 1), round(pos.azimuth, 1))
 ```bash
 python -m solar_toolkit.tilt 31.9967 44.3361      # best fixed tilt and azimuth for Najaf
 python -m solar_toolkit.yield_model 31.9967 44.3361 --kwp 5   # monthly yield table for 5 kWp
+python -m solar_toolkit.cables --current 10 --length 30 --voltage 600 --max-drop 1
 ```
 
-Docs: [sun position](docs/sun-position.md), [tilt and orientation](docs/tilt-and-orientation.md), [yield model](docs/yield-model.md).
+Docs: [sun position](docs/sun-position.md), [tilt and orientation](docs/tilt-and-orientation.md), [yield model](docs/yield-model.md), [cables and inverter](docs/cables-and-inverter.md).
 
 ## Conventions
 
