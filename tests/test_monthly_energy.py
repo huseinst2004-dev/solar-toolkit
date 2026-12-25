@@ -59,3 +59,13 @@ def test_hot_climate_costs_energy_compared_with_a_mild_one(months):
 def test_invalid_efficiency_rejected(months):
     with pytest.raises(ValueError):
         monthly_energy(months, 29.0, 180.0, 5.0, IRAQ_CENTRAL, system_efficiency=0.0)
+
+
+def test_cli_prints_a_twelve_month_table(capsys):
+    from solar_toolkit.yield_model import main
+
+    assert main(["31.9967", "44.3361", "--kwp", "5"]) == 0
+    out = capsys.readouterr().out
+    assert "tilt 29 deg, azimuth 180 deg" in out
+    assert all(m in out for m in ("Jan", "Jun", "Dec"))
+    assert "specific yield" in out
