@@ -6,8 +6,8 @@ Small, dependency-free Python library for the solar calculations a PV designer n
 
 | Stage | Module | Status |
 |---|---|---|
-| Time scales (Julian day / century) | `solar_toolkit.timeutils` | planned |
-| Sun position, sunrise, sunset (NOAA algorithm) | `solar_toolkit.sun` | planned |
+| Time scales (Julian day / century) | `solar_toolkit.timeutils` | done |
+| Sun position, sunrise, sunset (NOAA algorithm) | `solar_toolkit.sun` | done, validated against pvlib |
 | Panel geometry and angle of incidence | `solar_toolkit.geometry` | planned |
 | Optimal tilt and azimuth | `solar_toolkit.tilt` | planned |
 | Monthly yield with temperature derating | `solar_toolkit.yield_model` | planned |
@@ -23,6 +23,22 @@ Reference sites such as PVGIS are excellent but need internet and a browser. Thi
 pip install -e ".[dev]"
 pytest
 ```
+
+## Quick look
+
+```bash
+python -m solar_toolkit 31.9967 44.3361 2026-12-25 --utc-offset 3   # Najaf
+```
+
+```python
+from datetime import datetime, timezone
+from solar_toolkit import sun_position, sun_times
+
+pos = sun_position(31.9967, 44.3361, datetime(2026, 12, 25, 9, 0, tzinfo=timezone.utc))
+print(round(pos.elevation, 1), round(pos.azimuth, 1))
+```
+
+See [docs/sun-position.md](docs/sun-position.md) for the equations.
 
 ## Conventions
 
