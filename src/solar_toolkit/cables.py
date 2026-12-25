@@ -86,3 +86,54 @@ def ac_drop(
     dv = k * current * (r * power_factor + x * sin_phi)
     loss = (3.0 if phases == 3 else 2.0) * current * current * r
     return DropResult(r, dv, 100.0 * dv / voltage, loss)
+
+
+# Nominal conductor sections of IEC 60228, in mm^2.
+STANDARD_SECTIONS = (1.5, 2.5, 4.0, 6.0, 10.0, 16.0, 25.0, 35.0, 50.0, 70.0, 95.0, 120.0, 150.0, 185.0, 240.0)
+
+
+@dataclass(frozen=True)
+class Selection:
+    cross_section_mm2: float
+    drop: DropResult
+    limited_by: str  # "voltage drop" or "ampacity"
+    ampacity_checked: bool
+
+
+def select_cross_section(
+    current: float,
+    length_m: float,
+    voltage: float,
+    max_drop_percent: float,
+    kind: str = "dc",
+    ampacity: dict[float, float] | None = None,
+    derating: float = 1.0,
+    **drop_kwargs,
+) -> Selection:
+    """Smallest standard section that keeps the voltage drop within the limit.
+
+    The current-carrying capacity depends on the standard, installation method,
+    grouping and ambient temperature, so this library does not embed a table.
+    Pass ``ampacity`` (section in mm^2 -> amps, from IEC 60364-5-52, IEC 62548 or
+    the cable datasheet for *your* installation) to make the choice respect it, and
+    ``derating`` for correction factors already known. Without it only the voltage
+    drop is checked and ``ampacity_checked`` is False.
+    """
+    if kind not in ("dc", "ac"):
+        raise ValueError("kind must be 'dc' or 'ac'")
+    if max_drop_percent <= 0 or not 0.0 < derating <= 1.0:
+        raise ValueError("max_drop_percent must be > 0 and derating in (0, 1]")
+    drop_fn = dc_drop if kind == "dc" else ac_drop
+    first_ok_by_ampacity = None
+    for section in STANDARD_SECTIONS:
+        if ampacity is not None:
+            rated = ampacity.get(section)
+            if rated is None or rated * derating < current:
+                continue
+        if first_ok_by_ampacity is None:
+            first_ok_by_ampacity = section
+        result = drop_fn(current, length_m, section, voltage, **drop_kwargs)
+        if result.drop_percent <= max_drop_percent:
+            limited = "ampacity" if section == first_ok_by_ampacity and ampacity is not None else "voltage drop"
+            return Selection(section, result, limited, ampacity is not None)
+    raise ValueError("no standard section meets the limits; shorten the run, raise the voltage or relax the drop")
