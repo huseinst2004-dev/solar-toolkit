@@ -54,3 +54,35 @@ def dc_drop(
     r = 2.0 * conductor_resistance(length_m, cross_section_mm2, material, temperature)
     dv = current * r
     return DropResult(r, dv, 100.0 * dv / voltage, current * current * r)
+
+
+def ac_drop(
+    current: float,
+    length_m: float,
+    cross_section_mm2: float,
+    voltage: float,
+    phases: int = 3,
+    power_factor: float = 1.0,
+    material: str = "copper",
+    temperature: float = 70.0,
+    reactance_ohm_per_km: float = 0.08,
+) -> DropResult:
+    """AC feeder drop. ``voltage`` is line-to-line for three phases, line-to-neutral for one.
+
+    ``dV = k * I * (R cos(phi) + X sin(phi))`` with ``k = sqrt(3)`` (three-phase) or ``2``
+    (single-phase). 0.08 ohm/km is a common reactance for multicore low-voltage cable;
+    use the manufacturer's value when you have it.
+    """
+    if phases not in (1, 3):
+        raise ValueError("phases must be 1 or 3")
+    if not 0.0 < power_factor <= 1.0:
+        raise ValueError("power_factor must be in (0, 1]")
+    if current < 0 or voltage <= 0:
+        raise ValueError("current must be >= 0 and voltage > 0")
+    r = conductor_resistance(length_m, cross_section_mm2, material, temperature)
+    x = reactance_ohm_per_km * length_m / 1000.0
+    sin_phi = math.sqrt(1.0 - power_factor**2)
+    k = math.sqrt(3.0) if phases == 3 else 2.0
+    dv = k * current * (r * power_factor + x * sin_phi)
+    loss = (3.0 if phases == 3 else 2.0) * current * current * r
+    return DropResult(r, dv, 100.0 * dv / voltage, loss)
