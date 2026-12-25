@@ -79,3 +79,40 @@ def monthly_energy(
         pr = ac_kwh / (poa_kwh * p_stc_kw) if poa_kwh > 0 and p_stc_kw > 0 else 0.0
         out.append(MonthResult(i + 1, poa_kwh, mean_tc, dc_kwh, ac_kwh, pr))
     return out
+
+
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def main(argv: list[str] | None = None) -> int:
+    """``python -m solar_toolkit.yield_model LAT LON --kwp 5``: monthly yield table (clear sky)."""
+    import argparse
+
+    from .climate import IRAQ_CENTRAL
+    from .tilt import clear_sky_months, facing_equator, optimal_orientation
+
+    p = argparse.ArgumentParser(prog="solar_toolkit.yield_model", description="Monthly yield of a fixed PV array, clear sky.")
+    p.add_argument("latitude", type=float)
+    p.add_argument("longitude", type=float)
+    p.add_argument("--kwp", type=float, default=5.0, help="array rating at STC in kW")
+    p.add_argument("--tilt", type=float, help="panel tilt (default: the optimum for the site)")
+    p.add_argument("--azimuth", type=float, help="panel azimuth (default: facing the equator)")
+    p.add_argument("--efficiency", type=float, default=0.88, help="inverter, wiring and soiling losses combined")
+    args = p.parse_args(argv)
+    samples = clear_sky_months(args.latitude, args.longitude)
+    if args.tilt is None:
+        args.tilt = optimal_orientation(samples, args.latitude).tilt
+    if args.azimuth is None:
+        args.azimuth = facing_equator(args.latitude)
+    rows = monthly_energy(samples, args.tilt, args.azimuth, args.kwp, IRAQ_CENTRAL, system_efficiency=args.efficiency)
+    print(f"array {args.kwp:g} kWp, tilt {args.tilt:.0f} deg, azimuth {args.azimuth:.0f} deg (clear sky, central-Iraq temperatures)")
+    print("month  POA kWh/m2  Tcell C  AC kWh    PR")
+    for name, r in zip(MONTHS, rows):
+        print(f"{name:5} {r.poa_kwh_m2:10.0f} {r.mean_cell_temp:8.1f} {r.ac_kwh:7.0f} {r.performance_ratio:6.3f}")
+    total = sum(r.ac_kwh for r in rows)
+    print(f"year  {sum(r.poa_kwh_m2 for r in rows):10.0f} {'':8} {total:7.0f}   specific yield {total / args.kwp:.0f} kWh/kWp")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
