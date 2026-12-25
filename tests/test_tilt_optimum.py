@@ -57,3 +57,12 @@ def test_southern_hemisphere_panels_face_north():
     assert facing_equator(-33.9) == 0.0
     s = clear_sky_year(-33.9, 18.4, day_step=20, minutes=60)
     assert annual_energy(s, 30.0, 0.0) > annual_energy(s, 30.0, 180.0)
+
+
+def test_cli_reports_the_optimum(capsys):
+    from solar_toolkit.tilt import main
+
+    assert main(["31.9967", "44.3361"]) == 0
+    out = capsys.readouterr().out
+    assert "best fixed orientation  tilt 29 deg, azimuth 180 deg" in out
+    assert "winter / summer optimum" in out
