@@ -12,7 +12,7 @@
 The default conductor temperature is 70 C, typical of a loaded PV cable.
 
 ```bash
-python -m solar_toolkit.cables --current 10 --length 30 --voltage 600 --max-drop 1
+solar-cable --current 10 --length 30 --voltage 600 --max-drop 1
 # section 2.5 mm2 (copper), drop 4.95 V = 0.83 %, loss 49.5 W, ampacity NOT checked
 ```
 
