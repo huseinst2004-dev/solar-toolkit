@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,8 +8,39 @@ version = "0.4.0"
 description = "Small, dependency-free solar geometry and PV yield calculations."
 readme = "README.md"
 requires-python = ">=3.9"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Hussein A. Al-hilaly" }]
+keywords = ["solar", "photovoltaic", "pv", "sun-position", "irradiance", "tilt", "energy-yield", "offline"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Scientific/Engineering :: Physics",
+]
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/huseinst2004-dev/solar-toolkit"
+Source = "https://github.com/huseinst2004-dev/solar-toolkit"
+Issues = "https://github.com/huseinst2004-dev/solar-toolkit/issues"
+Documentation = "https://github.com/huseinst2004-dev/solar-toolkit/tree/main/docs"
+
+[project.scripts]
+solar-toolkit = "solar_toolkit.__main__:main"
+solar-tilt = "solar_toolkit.tilt:main"
+solar-yield = "solar_toolkit.yield_model:main"
+solar-cable = "solar_toolkit.cables:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "pvlib>=0.11"]
