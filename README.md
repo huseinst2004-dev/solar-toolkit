@@ -1,5 +1,7 @@
 # solar-toolkit
 
+[![PyPI](https://img.shields.io/pypi/v/solar-toolkit)](https://pypi.org/project/solar-toolkit/) [![CI](https://github.com/huseinst2004-dev/solar-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/huseinst2004-dev/solar-toolkit/actions/workflows/ci.yml) ![Python](https://img.shields.io/pypi/pyversions/solar-toolkit) ![License](https://img.shields.io/pypi/l/solar-toolkit)
+
 Small, dependency-free Python library for the solar calculations a PV designer needs every day. Pure standard library at runtime; `pvlib` is used only in the tests as an independent reference.
 
 ## Install
