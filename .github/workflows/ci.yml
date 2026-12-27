@@ -6,7 +6,8 @@ on:
 jobs:
   tests:
     name: Python ${{ matrix.python }}
-    runs-on: ubuntu-latest
+    # ubuntu-latest no longer ships Python 3.9, which the package still supports
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
